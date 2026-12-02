@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets and local environment
+.env
+.env.local
+.env.*.local
+OPENROUTER-KEY.txt
+
+# Local billing and runtime cost logs
+results/cost_log_*.jsonl
+results/cost_summary_*.json
+results/cost_ledger*.jsonl
+results/pilot/
+results/pilot_*.jsonl
+results/pilot_*.json
+results/probe_*.json
+results/run_manifest.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp.*
