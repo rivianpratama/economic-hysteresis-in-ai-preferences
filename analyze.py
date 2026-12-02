@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cluster-valid statistical analysis, Hero Chart, and report generator for this study.
+"""Cluster-valid statistical analysis, Hero Chart, and report generator for this experiment.
 
 Implements zero-pseudoreplication paired scenario-level inference (N=60):
   - Paired Wilcoxon signed-rank test on Lock-In Area A_i (i=1..60)
@@ -964,7 +964,7 @@ def generate_report_md(
     ]
 
     lines: list[str] = [
-        "# this study Report: Economic Hysteresis in Artificial Preferences",
+        "# Report: Economic Hysteresis in Artificial Preferences",
         "",
         "> **When a Temporary Sale Turns Into Permanent AI Taste**",
         "> Pure-AI behavioral measurement across memory-persisting language models (zero human simulation, zero LLM judges).",
@@ -1150,7 +1150,7 @@ def generate_report_md(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Analyze this study results.")
+    parser = argparse.ArgumentParser(description="Analyze results.")
     parser.add_argument(
         "--results-dir",
         type=Path,
