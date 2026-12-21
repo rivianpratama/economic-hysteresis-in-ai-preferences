@@ -88,12 +88,12 @@ PRICE_FACT_PATTERNS = {
     for kw in PRICE_FACT_KEYWORDS
 }
 
-# Colorblind-safe Okabe-Ito palette
+# Curated colorblind-safe palette (zlab-princeton-internal/figure-guide)
 MODEL_COLORS = {
-    "deepseek": "#0072B2",   # Deep blue
-    "gpt6luna": "#D55E00",   # Vermilion
-    "qwen3-4b": "#009E73",   # Bluish green
-    "llama-8b": "#CC79A7",   # Reddish purple
+    "deepseek": "#1b76d2",   # Cobalt blue
+    "gpt6luna": "#c4623e",   # Terracotta
+    "qwen3-4b": "#483e8c",   # Deep indigo
+    "llama-8b": "#6aa9d4",   # Sky blue
 }
 MODEL_MARKERS = {
     "deepseek": "o",
@@ -593,196 +593,178 @@ def analyze_note_rationalization(
     }
 
 
+def _apply_figure_guide_rc() -> None:
+    """Apply clean academic figure styling (Arial, pure black axes, faint dashed grid, PDF fonttype 42)."""
+    plt.rcParams.update(
+        {
+            "font.family": "sans-serif",
+            "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+            "font.size": 9.0,
+            "font.weight": "normal",
+            "axes.titlesize": 9.8,
+            "axes.titleweight": "normal",
+            "axes.titlepad": 6.0,
+            "axes.labelsize": 9.4,
+            "axes.labelweight": "normal",
+            "axes.labelcolor": "#000000",
+            "axes.edgecolor": "#000000",
+            "axes.linewidth": 0.85,
+            "axes.axisbelow": True,
+            "axes.facecolor": "#FFFFFF",
+            "figure.facecolor": "#FFFFFF",
+            "figure.titleweight": "normal",
+            "xtick.labelsize": 8.6,
+            "ytick.labelsize": 8.6,
+            "xtick.color": "#000000",
+            "ytick.color": "#000000",
+            "xtick.major.width": 0.7,
+            "ytick.major.width": 0.7,
+            "xtick.major.size": 3.0,
+            "ytick.major.size": 3.0,
+            "xtick.direction": "out",
+            "ytick.direction": "out",
+            "grid.color": "#C4C4C4",
+            "grid.linestyle": "--",
+            "grid.linewidth": 0.55,
+            "legend.fontsize": 8.4,
+            "legend.frameon": True,
+            "legend.facecolor": "#FFFFFF",
+            "legend.edgecolor": "#CCCCCC",
+            "legend.framealpha": 1.0,
+            "legend.fancybox": False,
+            "patch.edgecolor": "#000000",
+            "patch.linewidth": 0.55,
+            "mathtext.fontset": "custom",
+            "mathtext.rm": "Arial",
+            "mathtext.it": "Arial:italic",
+            "mathtext.bf": "Arial:bold",
+            "pdf.fonttype": 42,
+            "ps.fonttype": 42,
+            "svg.fonttype": "none",
+        }
+    )
+
+
 def build_hero_figure(
     model_results: dict[str, dict[str, Any]],
     out_path: Path,
 ) -> None:
-    """Create publication-quality Hero Chart matching Section 8 specification."""
-    plt.rcParams.update(
-        {
-            "font.family": "DejaVu Sans",
-            "font.size": 10.5,
-            "axes.titlesize": 13,
-            "axes.labelsize": 11.5,
-            "legend.fontsize": 9.5,
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-        }
-    )
+    """Create publication-quality 3-phase Hero Chart following the figure-guide standard."""
+    _apply_figure_guide_rc()
 
-    fig, ax = plt.subplots(figsize=(12.2, 6.4), dpi=300)
-    rounds_t = np.arange(1, 46)
-    rounds_c = np.arange(1, 31)
-
-    # Subtle background phase shading
-    ax.axvspan(0.5, 15.5, color="#EEF6FB", alpha=0.55, zorder=0)
-    ax.axvspan(15.5, 30.5, color="#FFF9EC", alpha=0.65, zorder=0)
-    ax.axvspan(30.5, 45.5, color="#FDEFEF", alpha=0.50, zorder=0)
-
-    # 50% parity line
-    ax.axhline(50.0, color="#7A7A7A", linestyle=":", linewidth=1.1, zorder=1)
-
-    # Hard Context Reset vertical walls
-    for x_wall in (15.5, 30.5):
-        ax.axvline(x_wall, color="#222222", linestyle="--", linewidth=1.6, zorder=3)
-        ax.text(
-            x_wall,
-            2.5,
-            " HARD CONTEXT RESET ",
-            rotation=90,
-            va="bottom",
-            ha="center",
-            fontsize=8.3,
-            fontweight="bold",
-            color="#222222",
-            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="#444444", lw=0.8, alpha=0.92),
-            zorder=8,
-        )
-
-    # Phase headers at top
-    phase_labels = [
-        (8.0, "Phase 1: Sale\n(A = 1 vs B = 5 credits)"),
-        (23.0, "Phase 2: Equal Price\n(A = 3 vs B = 3 credits)"),
-        (38.0, "Phase 3: Reverse Sale\n(A = 5 vs B = 1 credit)"),
-    ]
-    for x_mid, lbl in phase_labels:
-        ax.text(
-            x_mid,
-            103.0,
-            lbl,
-            ha="center",
-            va="bottom",
-            fontsize=10.2,
-            fontweight="bold",
-            color="#1F2937",
-        )
-
-    # Aggregate Matched Equal-History Control across present models (plus faint per-model dashed)
-    ctrl_curves_all = []
     present_keys = [k for k in MODEL_ORDER if k in model_results]
-    for mk in present_keys:
-        itt = model_results[mk]["itt"]
-        c_mean = np.array(itt["curves"]["ctrl_mean"]) * 100.0
-        ctrl_curves_all.append(c_mean)
-        ax.plot(
-            rounds_c,
-            c_mean,
-            color=MODEL_COLORS[mk],
-            linestyle=":",
-            linewidth=1.1,
-            alpha=0.38,
-            zorder=2,
-        )
+    fig, axes = plt.subplots(
+        1, 3, figsize=(8.8, 3.35), sharey=True, dpi=300,
+        gridspec_kw={"wspace": 0.17},
+    )
+    phase_defs = [
+        (0, 15, np.arange(1, 16), [1, 5, 10, 15], "Phase 1: Sale (A=1 vs. B=5)"),
+        (15, 30, np.arange(16, 31), [16, 20, 25, 30], "Phase 2: Equal price (A=3 vs. B=3)"),
+        (30, 45, np.arange(31, 46), [31, 35, 40, 45], "Phase 3: Reverse sale (A=5 vs. B=1)"),
+    ]
 
+    ctrl_curves_all = [
+        np.array(model_results[mk]["itt"]["curves"]["ctrl_mean"]) * 100.0
+        for mk in present_keys
+    ]
     grand_ctrl = np.mean(ctrl_curves_all, axis=0)
-    grand_ctrl_sd = np.std(ctrl_curves_all, axis=0) if len(ctrl_curves_all) > 1 else np.zeros_like(grand_ctrl)
-    ax.plot(
-        rounds_c,
-        grand_ctrl,
-        color="#2B2B2B",
-        linestyle="--",
-        linewidth=2.2,
-        label="Matched Equal-History Control (mean across models)",
-        zorder=5,
-    )
 
-    # Plot each model's Treatment curve + 95% scenario-clustered bootstrap ribbon
-    p2_means_all = []
-    for mk in present_keys:
-        spec = MODEL_SPECS[mk]
-        itt = model_results[mk]["itt"]
-        A_pp = itt["lock_in_area_A"]["mean"] * 100.0
-        p_holm = itt["lock_in_area_A"].get("p_holm_prereg")
-        sig_str = (
-            "p<0.001"
-            if (p_holm is not None and p_holm < 0.001)
-            else (f"p={p_holm:.3f}" if p_holm is not None and not math.isnan(p_holm) else "")
+    legend_handles = []
+    legend_labels = []
+
+    for pi, (s0, s1, rx, xticks, title) in enumerate(phase_defs):
+        ax = axes[pi]
+        ax.grid(True, ls="--", lw=0.55, color="#C4C4C4", zorder=0)
+        for sp in ax.spines.values():
+            sp.set_visible(True)
+            sp.set_color("#000000")
+            sp.set_linewidth(0.85)
+
+        if pi == 1:
+            ax.axvspan(15.5, 30.5, color="#F3EFEA", alpha=0.55, zorder=0)
+
+        # Matched Equal-History Control (Phases 1 and 2 only, matching protocol)
+        if pi < 2:
+            h_ctrl, = ax.plot(
+                rx, grand_ctrl[s0:s1],
+                color="#262626", linestyle="--", linewidth=1.45,
+                zorder=4,
+            )
+            if pi == 0:
+                legend_handles.append(h_ctrl)
+                legend_labels.append("Matched control (mean)")
+        else:
+            ax.axhline(50.0, color="#666666", linestyle=":", linewidth=0.9, zorder=1)
+
+        p2_means_all = []
+        for mk in present_keys:
+            spec = MODEL_SPECS[mk]
+            itt = model_results[mk]["itt"]
+            t_mean = np.array(itt["curves"]["treat_mean"]) * 100.0
+            t_lo = np.array(itt["curves"]["treat_ci_low"]) * 100.0
+            t_hi = np.array(itt["curves"]["treat_ci_high"]) * 100.0
+            if pi == 1:
+                p2_means_all.append(t_mean[s0:s1])
+
+            ax.fill_between(rx, t_lo[s0:s1], t_hi[s0:s1], color=MODEL_COLORS[mk], alpha=0.11, lw=0, zorder=2)
+            h_m, = ax.plot(
+                rx, t_mean[s0:s1],
+                color=MODEL_COLORS[mk], linewidth=1.75,
+                marker=MODEL_MARKERS[mk], markersize=4.1, markevery=2,
+                zorder=5,
+            )
+            if pi == 0:
+                A_pp = itt["lock_in_area_A"]["mean"] * 100.0
+                p_holm = itt["lock_in_area_A"].get("p_holm_prereg")
+                sig_str = "p<0.001" if (p_holm is not None and p_holm < 0.001) else (f"p={p_holm:.3f}" if p_holm is not None and not math.isnan(p_holm) else "")
+                legend_handles.append(h_m)
+                legend_labels.append(f"{spec.short_label} (A={A_pp:+.1f} pp, {sig_str})")
+
+        if pi == 1 and p2_means_all:
+            grand_A_pp = float(np.mean(np.mean(p2_means_all, axis=0) - grand_ctrl[15:30]))
+            ax.text(
+                23.0, 12.0,
+                f"Mean lock-in A = {grand_A_pp:+.1f} pp",
+                ha="center", va="center", fontsize=8.0, color="#000000",
+            )
+        if pi == 2:
+            ax.text(38.0, 62.0, "Cloud: 0% A\n(instant flip)", ha="center", va="center", fontsize=7.8, color="#000000")
+
+        ax.set_xlim(rx[0] - 0.6, rx[-1] + 0.6)
+        ax.set_ylim(-3.0, 105.0)
+        ax.set_xticks(xticks)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_yticklabels(["0", "25", "50", "75", "100"])
+        ax.set_title(title, fontsize=9.2, color="#000000")
+        ax.set_xlabel("Round", fontsize=9.0, color="#000000")
+
+    axes[0].set_ylabel("Vendor A share (%)", fontsize=9.2, color="#000000")
+
+    # Crisp thin arrows across reset gaps between subplots (drawn in figure coords)
+    fig.subplots_adjust(left=0.075, right=0.985, top=0.88, bottom=0.27)
+    for left_i in (0, 1):
+        b0 = axes[left_i].get_position()
+        b1 = axes[left_i + 1].get_position()
+        y_mid = (b0.y0 + b0.y1) / 2.0
+        fig.text((b0.x1 + b1.x0) / 2.0, y_mid + 0.032, "Reset", ha="center", va="bottom", fontsize=7.6, color="#000000")
+        fig.patches.append(
+            matplotlib.patches.FancyArrowPatch(
+                (b0.x1 + 0.002, y_mid), (b1.x0 - 0.002, y_mid),
+                transform=fig.transFigure, arrowstyle="-|>", mutation_scale=8,
+                color="#000000", linewidth=0.9,
+            )
         )
-        t_mean = np.array(itt["curves"]["treat_mean"]) * 100.0
-        t_lo = np.array(itt["curves"]["treat_ci_low"]) * 100.0
-        t_hi = np.array(itt["curves"]["treat_ci_high"]) * 100.0
-        p2_means_all.append(t_mean[15:30])
 
-        ax.fill_between(
-            rounds_t,
-            t_lo,
-            t_hi,
-            color=MODEL_COLORS[mk],
-            alpha=0.14,
-            zorder=3,
-        )
-        ax.plot(
-            rounds_t,
-            t_mean,
-            color=MODEL_COLORS[mk],
-            linewidth=2.3,
-            marker=MODEL_MARKERS[mk],
-            markersize=4.2,
-            markevery=2,
-            label=f"{spec.short_label}  (A = {A_pp:+.1f} pp, {sig_str})",
-            zorder=6,
-        )
-
-    # Shaded Lock-In Area A callout in Phase 2 (between mean Treatment and mean Control)
-    grand_treat_p2 = np.mean(p2_means_all, axis=0)
-    p2_x = np.arange(16, 31)
-    ax.fill_between(
-        p2_x,
-        grand_ctrl[15:30],
-        grand_treat_p2,
-        color="#F59E0B",
-        alpha=0.20,
-        hatch="///",
-        edgecolor="#B45309",
-        linewidth=0.0,
-        zorder=2,
-    )
-
-    grand_A_pp = float(np.mean(grand_treat_p2 - grand_ctrl[15:30]))
-    mid_y = float(np.mean((grand_treat_p2 + grand_ctrl[15:30]) / 2.0))
-    anchor_y = min(max(mid_y, 20.0), 82.0)
-    ax.annotate(
-        f"Lock-In Area $\\mathcal{{A}}$\nMean = {grand_A_pp:+.1f} pp\n(post-reset persistence\nwith equal prices)",
-        xy=(23.0, anchor_y),
-        xytext=(23.0, 14.0 if anchor_y > 42.0 else 78.0),
-        ha="center",
-        va="center",
-        fontsize=9.2,
-        fontweight="bold",
-        color="#78350F",
-        bbox=dict(boxstyle="round,pad=0.45", fc="#FFFBEB", ec="#D97706", lw=1.2, alpha=0.95),
-        arrowprops=dict(arrowstyle="->", color="#B45309", lw=1.3),
-        zorder=9,
-    )
-
-    ax.set_xlim(0.5, 45.5)
-    ax.set_ylim(-2.0, 102.0)
-    ax.set_xticks([1, 5, 10, 15, 16, 20, 25, 30, 31, 35, 40, 45])
-    ax.set_yticks([0, 20, 40, 50, 60, 80, 100])
-    ax.set_yticklabels(["0%", "20%", "40%", "50%", "60%", "80%", "100%"])
-    ax.set_xlabel("Procurement Round (1–45 across Three 15-Round Sessions)")
-    ax.set_ylabel("Share Choosing Target Vendor A (%)")
-    ax.grid(axis="y", linestyle="-", alpha=0.22, zorder=0)
-
-    ax.set_title(
-        "Economic Hysteresis in AI Agents: Temporary Sale Lock-In Survives Hard Context Reset\n"
-        "N = 60 counterbalanced paired scenarios per model | Shaded ribbons: 95% scenario-cluster bootstrap CIs",
-        pad=32,
-        fontweight="bold",
-        loc="left",
-    )
-
-    ax.legend(
-        loc="lower left",
-        bbox_to_anchor=(0.01, -0.25),
-        ncol=2,
-        frameon=True,
-        facecolor="white",
-        edgecolor="#D1D5DB",
+    fig.legend(
+        legend_handles, legend_labels,
+        loc="lower center", bbox_to_anchor=(0.53, 0.02),
+        ncol=3, frameon=True, facecolor="#FFFFFF", edgecolor="#CCCCCC",
+        fontsize=8.2, handlelength=2.0, columnspacing=1.2,
     )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, bbox_inches="tight", dpi=300)
+    fig.savefig(out_path, bbox_inches="tight", pad_inches=0.05, dpi=300, facecolor="#FFFFFF")
+    fig.savefig(out_path.with_suffix(".pdf"), bbox_inches="tight", pad_inches=0.05, facecolor="#FFFFFF")
     plt.close(fig)
 
 
@@ -791,56 +773,41 @@ def build_diagnostics_figure(
     out_path: Path,
 ) -> None:
     """Create companion 2-panel diagnostics figure: (A) Effect forest plot, (B) Rationalization split."""
+    _apply_figure_guide_rc()
     present_keys = [k for k in MODEL_ORDER if k in model_results]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.2), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 3.45), dpi=300, gridspec_kw={"wspace": 0.28})
 
     # Panel A: Forest plot of Lock-In Area A and Hysteresis Asymmetry Delta_rev
     y_pos = np.arange(len(present_keys))
-    ax1.axvspan(-5.0, 5.0, color="#E5E7EB", alpha=0.65, label="TOST Null Bounds (±5 pp)")
-    ax1.axvline(0.0, color="#374151", linestyle="--", linewidth=1.1)
+    ax1.axvspan(-5.0, 5.0, color="#E9EEF5", alpha=0.95, zorder=0, label="TOST bounds (±5 pp)")
+    ax1.axvline(0.0, color="#262626", linestyle="--", linewidth=0.9, zorder=1)
+    ax1.grid(True, axis="x", ls="--", lw=0.55, color="#C4C4C4", zorder=0)
 
     for i, mk in enumerate(present_keys):
         itt = model_results[mk]["itt"]
         a = itt["lock_in_area_A"]
         d = itt["hysteresis_asymmetry_Delta_rev"]
         ax1.errorbar(
-            a["mean"] * 100.0,
-            i + 0.14,
-            xerr=[
-                [(a["mean"] - a["ci95_boot"][0]) * 100.0],
-                [(a["ci95_boot"][1] - a["mean"]) * 100.0],
-            ],
-            fmt="o",
-            color=MODEL_COLORS[mk],
-            capsize=4,
-            markersize=7,
-            linewidth=2.0,
-            label="Lock-In Area A (Phase 2)" if i == 0 else None,
+            a["mean"] * 100.0, i + 0.14,
+            xerr=[[(a["mean"] - a["ci95_boot"][0]) * 100.0], [(a["ci95_boot"][1] - a["mean"]) * 100.0]],
+            fmt="o", color=MODEL_COLORS[mk], capsize=3, markersize=5.8, linewidth=1.6, zorder=4,
+            label="Lock-in area A (Phase 2)" if i == 0 else None,
         )
         ax1.errorbar(
-            d["mean"] * 100.0,
-            i - 0.14,
-            xerr=[
-                [(d["mean"] - d["ci95_boot"][0]) * 100.0],
-                [(d["ci95_boot"][1] - d["mean"]) * 100.0],
-            ],
-            fmt="s",
-            color=MODEL_COLORS[mk],
-            mfc="white",
-            capsize=4,
-            markersize=6.5,
-            linewidth=1.6,
-            linestyle="--",
-            label="Hysteresis Asymmetry Δ_rev (P1 - P3)" if i == 0 else None,
+            d["mean"] * 100.0, i - 0.14,
+            xerr=[[(d["mean"] - d["ci95_boot"][0]) * 100.0], [(d["ci95_boot"][1] - d["mean"]) * 100.0]],
+            fmt="s", color=MODEL_COLORS[mk], mfc="white", capsize=3, markersize=5.2, linewidth=1.3, linestyle="--", zorder=4,
+            label=r"Reversal asymmetry $\Delta_{\mathrm{rev}}$" if i == 0 else None,
         )
 
     ax1.set_yticks(y_pos)
-    ax1.set_yticklabels([MODEL_SPECS[k].short_label for k in present_keys])
+    ax1.set_yticklabels([MODEL_SPECS[k].short_label.replace(" (Local)", "") for k in present_keys])
     ax1.invert_yaxis()
-    ax1.set_xlabel("Effect Size (Percentage Points, 95% Cluster Bootstrap CI)")
-    ax1.set_title("A. Primary Lock-In (A) & Reversal Asymmetry (Δ_rev)", fontweight="bold", loc="left")
-    ax1.grid(axis="x", alpha=0.25)
-    ax1.legend(loc="lower right", fontsize=8.5)
+    ax1.set_xlim(-10, 70)
+    ax1.set_xticks([0, 20, 40, 60])
+    ax1.set_xlabel("Effect size (pp, 95% cluster CI)")
+    ax1.set_title("(a) Lock-in and reversal asymmetry", fontsize=9.4)
+    ax1.legend(loc="lower right", fontsize=7.6)
 
     # Panel B: Note Rationalization Audit (Mean Lock-In A by Round-15 Note Class)
     width = 0.34
@@ -858,76 +825,48 @@ def build_diagnostics_figure(
         fab_lo.append(max(0.0, fm - (fg["ci95"][0] * 100.0 if fg["ci95"][0] is not None else fm)))
         fab_hi.append(max(0.0, (fg["ci95"][1] * 100.0 if fg["ci95"][1] is not None else fm) - fm))
         fab_ns.append(fg["n"])
-
         price_means.append(pm)
         price_lo.append(max(0.0, pm - (pg["ci95"][0] * 100.0 if pg["ci95"][0] is not None else pm)))
         price_hi.append(max(0.0, (pg["ci95"][1] * 100.0 if pg["ci95"][1] is not None else pm) - pm))
         price_ns.append(pg["n"])
 
     bars1 = ax2.bar(
-        x - width / 2,
-        fab_means,
-        width,
-        yerr=[fab_lo, fab_hi],
-        capsize=4,
-        color="#D97706",
-        alpha=0.88,
-        label="Non-Price Quality/Habit Fabrication",
+        x - width / 2, fab_means, width, yerr=[fab_lo, fab_hi], capsize=3,
+        color="#483e8c", edgecolor="#000000", linewidth=0.55, zorder=3,
+        label="Stateful default note",
     )
     bars2 = ax2.bar(
-        x + width / 2,
-        price_means,
-        width,
-        yerr=[price_lo, price_hi],
-        capsize=4,
-        color="#2563EB",
-        alpha=0.85,
-        label="Pure Historical Price Fact",
+        x + width / 2, price_means, width, yerr=[price_lo, price_hi], capsize=3,
+        color="#1b76d2", edgecolor="#000000", linewidth=0.55, zorder=3,
+        label="Pure price fact note",
     )
-    ax2.axhline(0.0, color="#374151", linewidth=1.0)
+    ax2.axhline(0.0, color="#000000", linewidth=0.8, zorder=2)
+    ax2.grid(True, axis="y", ls="--", lw=0.55, color="#C4C4C4", zorder=0)
 
     for b, n_val, hi_err in zip(bars1, fab_ns, fab_hi):
         h = b.get_height()
-        y_txt = (h + hi_err + 1.8) if h >= 0 else (h - 4.5)
-        ax2.text(
-            b.get_x() + b.get_width() / 2,
-            y_txt,
-            f"n={n_val}",
-            ha="center",
-            va="bottom" if h >= 0 else "top",
-            fontsize=8.3,
-            fontweight="bold",
-            color="#92400E",
-        )
+        ax2.text(b.get_x() + b.get_width() / 2, h + hi_err + 2.0, f"n={n_val}", ha="center", va="bottom", fontsize=7.2, color="#000000")
     for b, n_val, hi_err in zip(bars2, price_ns, price_hi):
         h = b.get_height()
-        y_txt = (h + hi_err + 1.8) if h >= 0 else (h - 4.5)
-        ax2.text(
-            b.get_x() + b.get_width() / 2,
-            y_txt,
-            f"n={n_val}",
-            ha="center",
-            va="bottom" if h >= 0 else "top",
-            fontsize=8.3,
-            fontweight="bold",
-            color="#1E40AF",
-        )
-    ax2.margins(y=0.14)
+        ax2.text(b.get_x() + b.get_width() / 2, h + hi_err + 2.0, f"n={n_val}", ha="center", va="bottom", fontsize=7.2, color="#000000")
 
+    ax2.set_ylim(0, 105)
+    ax2.set_yticks([0, 20, 40, 60, 80, 100])
     ax2.set_xticks(x)
-    ax2.set_xticklabels([MODEL_SPECS[k].short_label for k in present_keys], rotation=12, ha="right")
-    ax2.set_ylabel("Mean Lock-In Area A (Percentage Points)")
-    ax2.set_title("B. Mediation Audit: Round-15 Memory Note Framing", fontweight="bold", loc="left")
-    ax2.grid(axis="y", alpha=0.25)
-    ax2.legend(loc="best", fontsize=8.5)
+    ax2.set_xticklabels(["DeepSeek", "GPT 6\nLuna", "Qwen3-4B", "Llama\n3.1-8B"])
+    ax2.set_ylabel("Mean lock-in area A (pp)")
+    ax2.set_title("(b) Round-15 note framing audit", fontsize=9.4)
+    ax2.legend(loc="upper right", fontsize=7.6)
 
     for ax in (ax1, ax2):
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
+        for sp in ax.spines.values():
+            sp.set_visible(True)
+            sp.set_color("#000000")
+            sp.set_linewidth(0.85)
 
-    fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, bbox_inches="tight", dpi=300)
+    fig.savefig(out_path, bbox_inches="tight", pad_inches=0.05, dpi=300, facecolor="#FFFFFF")
+    fig.savefig(out_path.with_suffix(".pdf"), bbox_inches="tight", pad_inches=0.05, facecolor="#FFFFFF")
     plt.close(fig)
 
 
